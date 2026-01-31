@@ -99,6 +99,31 @@ export async function renderAppealLetterPdf(sections: LetterSectionPayload): Pro
     }
   }
 
+  if (sections.submissionInstructions) {
+    const instr = sections.submissionInstructions;
+    cursorY -= LINE_HEIGHT;
+    drawParagraph("Submission Instructions", { font: timesBoldFont, size: 14 });
+    drawParagraph(`Jurisdiction: ${instr.jurisdiction}`, { font: timesBoldFont, size: 11 });
+    if (instr.authorityName) {
+      drawParagraph(`Authority: ${instr.authorityName}`, { font: timesRomanFont, size: 11 });
+    }
+    if (instr.deadline) {
+      drawParagraph(`Filing Deadline: ${instr.deadline}`, { font: timesBoldFont, size: 11 });
+    }
+    if (instr.portalUrl) {
+      drawParagraph(`Portal: ${instr.portalUrl}`, { font: timesRomanFont, size: 11 });
+    }
+    cursorY -= LINE_HEIGHT / 2;
+    for (const step of instr.steps) {
+      drawParagraph(`${step.step}`, { font: timesBoldFont, size: 11 });
+      drawParagraph(`${step.details}`, { font: timesRomanFont, size: 11 });
+      if (step.actionUrl) {
+        drawParagraph(`Link: ${step.actionUrl}`, { font: timesRomanFont, size: 10 });
+      }
+      cursorY -= LINE_HEIGHT / 2;
+    }
+  }
+
   drawParagraph(sections.disclaimer, { font: timesRomanFont, size: 10 });
 
   const pdfBytes = await pdfDoc.save();

@@ -49,6 +49,22 @@ export type LetterSectionPayload = {
   filingReminders: string[];
   attachments: string[];
   disclaimer: string;
+  submissionInstructions?: SubmissionInstructions;
+};
+
+export type FilingStep = {
+  step: string;
+  details: string;
+  actionUrl?: string;
+  deadline?: string;
+};
+
+export type SubmissionInstructions = {
+  jurisdiction: string;
+  authorityName?: string;
+  portalUrl?: string;
+  deadline?: string;
+  steps: FilingStep[];
 };
 
 export type LetterGenerationUsage = {

@@ -125,6 +125,42 @@ export default function LetterGenerationPanel({
         </div>
       ) : null}
 
+      {latestPreview?.submissionInstructions ? (
+        <div className="mt-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-400/60 dark:bg-blue-950 dark:text-blue-100">
+          <p className="text-xs font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-200">
+            Submission Instructions
+          </p>
+          <div className="mt-3 space-y-4">
+            <div>
+              <p className="font-semibold">{latestPreview.submissionInstructions.jurisdiction}</p>
+              {latestPreview.submissionInstructions.deadline && (
+                <p className="text-xs text-blue-700 dark:text-blue-300">
+                  Deadline: {latestPreview.submissionInstructions.deadline}
+                </p>
+              )}
+            </div>
+            <div className="space-y-3">
+              {latestPreview.submissionInstructions.steps.map((step, idx) => (
+                <div key={idx} className="border-l-2 border-blue-200 pl-3 dark:border-blue-800">
+                  <p className="font-medium text-sm">{step.step}</p>
+                  <p className="text-xs text-blue-800/80 dark:text-blue-200/80 mt-1">{step.details}</p>
+                  {step.actionUrl && (
+                    <a
+                      href={step.actionUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-block text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                    >
+                      Visit Portal →
+                    </a>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       {hasLetters ? (
         <div className="mt-8">
           <h3 className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">Letter history</h3>

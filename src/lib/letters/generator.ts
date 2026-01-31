@@ -14,6 +14,7 @@ const LETTER_SCHEMA = {
     "filingReminders",
     "attachments",
     "disclaimer",
+    "submissionInstructions",
   ],
   properties: {
     header: { type: "string", description: "Letterhead block including owner name, address, tax year." },
@@ -48,6 +49,29 @@ const LETTER_SCHEMA = {
     disclaimer: {
       type: "string",
       description: "Friendly reminder that Appeal Shark is not a law firm / no legal advice.",
+    },
+    submissionInstructions: {
+      type: "object",
+      required: ["jurisdiction", "steps"],
+      properties: {
+        jurisdiction: { type: "string" },
+        authorityName: { type: "string" },
+        portalUrl: { type: "string" },
+        deadline: { type: "string" },
+        steps: {
+          type: "array",
+          items: {
+            type: "object",
+            required: ["step", "details"],
+            properties: {
+              step: { type: "string" },
+              details: { type: "string" },
+              actionUrl: { type: "string" },
+              deadline: { type: "string" },
+            },
+          },
+        },
+      },
     },
   },
 };
@@ -148,6 +172,12 @@ function stringifyContext(context: LetterContext): string {
       for (const form of countyMetadata.forms.slice(0, 3)) {
         lines.push(`    - ${form.name}: ${form.url}`);
       }
+    }
+    if (meta.process_notes) {
+      lines.push(`  Process Notes: ${meta.process_notes}`);
+    }
+    if (meta.hearing_format) {
+      lines.push(`  Hearing Format: ${meta.hearing_format}`);
     }
     if (countyMetadata.notes) {
       lines.push(`  County Notes: ${countyMetadata.notes}`);
