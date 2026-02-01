@@ -21,9 +21,15 @@ enum FileSource {
   @@map("FileSource")
 }
 
+enum Role {
+  USER
+  ADMIN
+}
+
 model User {
   id             String          @id @db.Uuid
   email          String?         @unique
+  role           Role            @default(USER)
   createdAt      DateTime        @default(now()) @db.Timestamptz(6)
   documentGroups DocumentGroup[]
 
