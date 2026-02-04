@@ -1,6 +1,6 @@
 import type { LetterContext, LetterGenerationResult, LetterSectionPayload } from "@/types/letters";
 
-const DEFAULT_LETTER_MODEL = process.env.OPENAI_LETTER_MODEL || "gpt-4.1-mini";
+const DEFAULT_LETTER_MODEL = process.env.OPENAI_LETTER_MODEL || "gpt-4o-mini";
 
 const LETTER_SCHEMA = {
   type: "object",
@@ -24,7 +24,6 @@ const LETTER_SCHEMA = {
     body: {
       type: "array",
       items: { type: "string" },
-      minItems: 2,
       description: "Ordered paragraphs written in persuasive, plain language.",
     },
     closing: {
@@ -157,17 +156,6 @@ function stringifyContext(context: LetterContext): string {
   return lines.join("\n");
 }
 
-function coerceJsonText(raw: string): string {
-  const trimmed = raw.trim();
-  if (trimmed.startsWith("`") && trimmed.endsWith("`")) {
-    return trimmed.slice(1, -1);
-  }
-  if (trimmed.startsWith("'''")) {
-    return trimmed.replace(/^'''|'''$/g, "");
-  }
-  return trimmed;
-}
-
 export async function generateAppealLetter({
   context,
   apiKey,
@@ -185,7 +173,7 @@ export async function generateAppealLetter({
 
   const promptText = stringifyContext(context);
 
-  const response = await fetchImpl("https://api.openai.com/v1/responses", {
+  const response = await fetchImpl("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -193,35 +181,25 @@ export async function generateAppealLetter({
     },
     body: JSON.stringify({
       model,
-      input: [
+      messages: [
         {
           role: "system",
-          content: [
-            {
-              type: "input_text",
-              text: "You are an expert property tax consultant creating persuasive homeowner appeal letters. Respond using the provided JSON schema. Keep tone professional, encouraging, and grounded in the supplied facts. Never fabricate data.",
-            },
-          ],
+          content: "You are an expert property tax consultant creating persuasive homeowner appeal letters. Respond using the provided JSON schema. Keep tone professional, encouraging, and grounded in the supplied facts. Never fabricate data.",
         },
         {
           role: "user",
-          content: [
-            {
-              type: "input_text",
-              text: `Build a property tax appeal letter using the following context:\n${promptText}`,
-            },
-          ],
+          content: `Build a property tax appeal letter using the following context:\n${promptText}`,
         },
       ],
-      text: {
-        format: {
-          type: "json_schema",
+      response_format: {
+        type: "json_schema",
+        json_schema: {
           name: "appeal_letter",
-          schema: LETTER_SCHEMA,
           strict: true,
+          schema: LETTER_SCHEMA,
         },
       },
-      max_output_tokens: 1200,
+      max_tokens: 1200, // Replaced max_output_tokens (beta) with max_tokens for compatibility, though some models support max_completion_tokens
     }),
   });
 
@@ -238,25 +216,10 @@ export async function generateAppealLetter({
     throw new Error(`OpenAI letter generation failed with status ${response.status}`);
   }
 
-  let contentText: string | null = null;
-  const outputText = payload.output_text;
-  if (Array.isArray(outputText) && outputText.length > 0) {
-    contentText = String(outputText[0]);
-  }
-
-  if (!contentText && Array.isArray(payload.output)) {
-    for (const item of payload.output as Array<Record<string, unknown>>) {
-      const contentItems = item.content;
-      if (!Array.isArray(contentItems)) continue;
-      for (const chunk of contentItems) {
-        if (chunk && typeof chunk === "object" && "text" in chunk) {
-          contentText = String((chunk as { text: unknown }).text ?? "");
-          break;
-        }
-      }
-      if (contentText) break;
-    }
-  }
+  const choices = payload.choices as Array<Record<string, unknown>>;
+  const firstChoice = choices?.[0];
+  const message = firstChoice?.message as Record<string, unknown>;
+  const contentText = message?.content as string;
 
   if (!contentText) {
     throw new Error("OpenAI response did not include structured letter content.");
@@ -264,11 +227,12 @@ export async function generateAppealLetter({
 
   let sections: LetterSectionPayload;
   try {
-    sections = JSON.parse(coerceJsonText(contentText)) as LetterSectionPayload;
+    sections = JSON.parse(contentText) as LetterSectionPayload;
   } catch (error) {
     throw new Error("Failed to parse structured letter JSON.");
   }
 
+  // Ensure attachments is an array of strings (schema enforcement)
   const attachments = Array.isArray(sections.attachments)
     ? sections.attachments.map(item => String(item))
     : [];
@@ -284,11 +248,11 @@ export async function generateAppealLetter({
       model,
       inputTokens:
         typeof payload?.usage === "object" && payload.usage !== null
-          ? ((payload.usage as Record<string, unknown>).input_tokens as number | null) ?? null
+          ? ((payload.usage as Record<string, unknown>).prompt_tokens as number | null) ?? null
           : null,
       outputTokens:
         typeof payload?.usage === "object" && payload.usage !== null
-          ? ((payload.usage as Record<string, unknown>).output_tokens as number | null) ?? null
+          ? ((payload.usage as Record<string, unknown>).completion_tokens as number | null) ?? null
           : null,
       totalTokens:
         typeof payload?.usage === "object" && payload.usage !== null
